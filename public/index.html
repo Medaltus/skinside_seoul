@@ -1691,10 +1691,43 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
   <script>
   // Internal brand pill toggle (2026-12-10): shows the internal pages of the
   // highlighted brand only. Remembered per browser; skinside SEOUL by default.
+  // FIXED 2026-12-10 per Jaclyn: switching the pill used to change only the
+  // menu — the page on screen stayed the OTHER brand's, so edits (e.g.
+  // Opportunities) saved to the wrong brand's report tab. Now, if an internal
+  // page is open, switching the pill opens the same page (and same sub-tab)
+  // for the brand you switched to.
   (function () {
     var KEY = 'combo-internal-brand';
-    function setInternalBrand(b) {
+    function pageOf(btn) { var m = (btn.getAttribute('onclick') || '').match(/show(?:Pbj)?Page\('([^']+)'/); return m ? m[1] : null; }
+    // The internal page currently on screen, if any: { brand, page, tab }
+    function currentInternal() {
+      var act = document.querySelector('#nav-int-skinside .nav-btn.active, #nav-int-pbj .nav-btn.active');
+      if (!act) return null;
+      var brand = act.closest('#nav-int-pbj') ? 'pbj' : 'skinside', page = pageOf(act), tab = null, root = document;
+      if (brand === 'pbj') { try { root = document.getElementById('pbj-frame').contentWindow.document; } catch (e) { root = null; } }
+      var pg = root && root.getElementById('page-' + page);
+      var ch = pg && pg.querySelector('.channel-page.active');
+      if (ch) tab = ch.id;
+      return { brand: brand, page: page, tab: tab };
+    }
+    // Opens the same sub-tab once the target page is ready (PB & Jay's frame may still be loading).
+    function openTab(brand, page, tab) {
+      if (!tab) return;
+      var tries = 0;
+      (function attempt() {
+        var root = document;
+        if (brand === 'pbj') {
+          var fr = document.getElementById('pbj-frame');
+          try { root = fr.dataset.loaded === '1' ? fr.contentWindow.document : null; } catch (e) { root = null; }
+        }
+        var btn = root && root.querySelector('#page-' + page + ' .ch-tab[onclick*="\'' + tab + '\'"]');
+        if (btn) { btn.click(); return; }
+        if (++tries < 60) setTimeout(attempt, 250); // up to ~15s for the frame's first load
+      })();
+    }
+    function setInternalBrand(b, fromClick) {
       if (b !== 'pbj') b = 'skinside';
+      var cur = fromClick ? currentInternal() : null;
       document.querySelectorAll('.nav-int-pill').forEach(function (p) {
         var on = p.getAttribute('data-int-brand') === b;
         p.classList.toggle('active', on); p.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -1703,8 +1736,16 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
         var el = document.getElementById('nav-int-' + x); if (el) el.classList.toggle('active', x === b);
       });
       try { localStorage.setItem(KEY, b); } catch (e) {}
+      if (cur && cur.brand !== b) {
+        var target = [].find.call(document.querySelectorAll('#nav-int-' + b + ' .nav-btn'), function (x) { return pageOf(x) === cur.page; })
+          || document.querySelector('#nav-int-' + b + ' .nav-btn'); // page doesn't exist for that brand → its Overview
+        if (target) { target.click(); if (pageOf(target) === cur.page) openTab(b, cur.page, cur.tab); }
+      }
     }
     window.setInternalBrand = setInternalBrand;
+    document.querySelectorAll('.nav-int-pill').forEach(function (p) {
+      p.setAttribute('onclick', "setInternalBrand('" + p.getAttribute('data-int-brand') + "', true)");
+    });
     var saved = 'skinside'; try { saved = localStorage.getItem(KEY) || 'skinside'; } catch (e) {}
     setInternalBrand(saved);
   })();
