@@ -1507,6 +1507,9 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
 .pdfx-ltd-val{font-size:19px;font-weight:700;color:var(--navy);font-family:var(--font-subheader);}
 .pdfx-ltd-lbl{font-size:9.5px;color:var(--muted);}
 .pdfx-footer{display:flex;justify-content:space-between;align-items:center;margin-top:36px;padding-top:16px;border-top:1px solid var(--border);}
+/* Footer pinned to the physical page bottom (2026-12-10, same as skinside SEOUL's) — used on the Opportunities page so the footer doesn't float mid-page after short content. */
+.pdfx-pin-bottom{position:absolute;left:46px;right:46px;bottom:24px;margin-top:0;}
+.pdfx-pin-bottom .pdfx-footer{margin-top:0;}
 .pdfx-footer-brand{font-size:13px;font-weight:700;color:var(--navy);}
 .pdfx-footer-tag{font-size:9.5px;color:var(--muted);}
 .pdfx-footer-right{text-align:right;font-size:10px;color:var(--muted);}
@@ -23087,7 +23090,7 @@ function csRenderVocThemes(themeRow) {
             const acc = pdfxAccomplishedBlock(), opp = pdfxFutureOpportunitiesBlock();
             return acc + (acc && opp ? '<div style="height:1px;background:#d5d9e0;margin:20px 0;"></div>' : '') + opp;
           })() +
-          pdfxFooter(monthYear, true) +
+          '<div class="pdfx-pin-bottom">' + pdfxFooter(monthYear, true) + '</div>' + // pinned to the page bottom (2026-12-10)
         '</div>' +
       '</div>';
   }
@@ -23485,12 +23488,14 @@ html,body{height:auto!important;margin:0!important;padding:0!important;backgroun
     const inner = imgs[0].closest('.pdfx-inner');
     if (!inner) return;
     const PAGE_PX = 11 * 96, SAFETY_PX = 24;
-    const SIZES = [200, 170, 140, 115, 90, 72, 56];
+    const pinned = inner.closest('.pdfx-page') && inner.closest('.pdfx-page').querySelector('.pdfx-pin-bottom');
+    const FOOTER_PX = pinned ? pinned.offsetHeight + 24 + 12 : 0; // pinned footer + its 24px bottom offset + a gap above it
+    const SIZES = [330, 290, 250, 220, 200, 170, 140, 115, 90, 72, 56]; // 2026-12-10: up to 330px (one column wide) when the page has room
     const setSize = px => imgs.forEach(im => { im.style.width = px + 'px'; im.style.height = px + 'px'; });
     let chosen = 56;
     for (const px of SIZES) {
       setSize(px);
-      if (inner.scrollHeight <= PAGE_PX - SAFETY_PX) { chosen = px; break; }
+      if (inner.scrollHeight <= PAGE_PX - SAFETY_PX - FOOTER_PX) { chosen = px; break; }
     }
     setSize(chosen);
     console.log('[pdf-export] Accomplished images sized to', chosen + 'px (page content height', inner.scrollHeight + 'px of', PAGE_PX + 'px)');
@@ -23517,32 +23522,75 @@ html,body{height:auto!important;margin:0!important;padding:0!important;backgroun
     }
   }
 
-  async function pdfxRasterizeRemoteImages(rootEl) {
-    const imgs = Array.from(rootEl.querySelectorAll('img[src^="http"]'));
-    await Promise.all(imgs.map(async img => {
+  // Embeds every remote image in the export as a data: URL (fetch() +
+  // FileReader — lh3.googleusercontent.com allows a normal cross-origin GET
+  // but not a canvas pixel-read of the remote URL).
+  // REWRITTEN 2026-12-10 per Jaclyn ("images are really blurry and
+  // pixelated"): images used to be cut to 600px and re-saved as JPEG 85%,
+  // which smears the small text in store/listing screenshots. Now each image
+  // is kept as sharp as the upload limit allows: up to 1600px, PNG kept as
+  // PNG when that's smaller, otherwise high-quality JPEG (92%). If all images
+  // together would push the export over Vercel's upload limit (which would
+  // force the blurry screenshot fallback for the WHOLE PDF), the largest
+  // size is stepped down until they fit.
+  const PDFX_IMG_BUDGET_CHARS = 2600000; // total data: URL size for all images (~2.5MB), leaves room for page HTML + fonts
+  const PDFX_IMG_STEPS = [1600, 1400, 1200, 1000, 850, 700, 600];
+  async function pdfxEncodeImage(dataUrl, maxPx) {
+    try {
+      const im = new Image();
+      im.src = dataUrl;
+      await im.decode();
+      const w0 = im.naturalWidth, h0 = im.naturalHeight;
+      if (!w0 || !h0) return dataUrl;
+      const k = Math.min(1, maxPx / Math.max(w0, h0));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.fillStyle = '#ffffff'; // JPEG has no alpha — white, not black, behind any transparency
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(im, 0, 0, c.width, c.height);
+      const jpg = c.toDataURL('image/jpeg', 0.92);
+      if (k === 1 && /^data:image\/png/i.test(dataUrl) && dataUrl.length <= jpg.length) return dataUrl; // untouched PNG is smaller — keep it
+      if (/^data:image\/png/i.test(dataUrl)) { const png = c.toDataURL('image/png'); if (png.length <= jpg.length) return png; }
+      return jpg;
+    } catch (e) {
+      return dataUrl;
+    }
+  }
+  async function pdfxRasterizeRemoteImages(root) {
+    const imgs = Array.from(root.querySelectorAll('img[src^="http"]'));
+    const originals = new Map();
+    await Promise.all(imgs.map(async function (img) {
       try {
-        const res = await fetch(img.src, { mode: 'cors' });
-        if (!res.ok) return;
+        const res = await fetch(img.getAttribute('src'), { mode: 'cors' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const blob = await res.blob();
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
+        const dataUrl = await new Promise(function (resolve, reject) {
+          const fr = new FileReader();
+          fr.onload = function () { resolve(fr.result); };
+          fr.onerror = function () { reject(new Error('FileReader failed')); };
+          fr.readAsDataURL(blob);
         });
-        // Downscale before embedding — ADDED 2026-10-01. Embedding uploads
-        // at full size (up to 4MB each, +33% as base64) pushed the render
-        // payload over Vercel's 4.5MB request limit and forced the
-        // screenshot fallback. These print at ~56px, so 600px max is still
-        // sharp. Drawing a data: URL to canvas is same-origin, so this
-        // canvas never gets tainted (the cross-origin problem only applied
-        // to the original remote URL, which fetch() already got around).
-        img.src = await pdfxDownscaleDataUrl(dataUrl, 600);
-        if (typeof img.decode === 'function') await img.decode().catch(() => {});
-      } catch (e) {
-        console.warn('[pdfxRasterizeRemoteImages] could not embed', img.src, '—', e.message);
+        originals.set(img, dataUrl);
+      } catch (err) {
+        console.warn('[pdf-export] could not embed image (left as-is):', (img.getAttribute('src') || '').slice(0, 80), err.message);
       }
     }));
+    if (!originals.size) return;
+    let encoded = null, used = PDFX_IMG_STEPS[PDFX_IMG_STEPS.length - 1];
+    for (const px of PDFX_IMG_STEPS) {
+      const out = new Map();
+      await Promise.all(Array.from(originals.entries()).map(async function (e) { out.set(e[0], await pdfxEncodeImage(e[1], px)); }));
+      const total = Array.from(out.values()).reduce(function (s, v) { return s + v.length; }, 0);
+      encoded = out; used = px;
+      if (total <= PDFX_IMG_BUDGET_CHARS) break;
+    }
+    await Promise.all(Array.from(encoded.entries()).map(async function (e) {
+      e[0].setAttribute('src', e[1]);
+      if (typeof e[0].decode === 'function') await e[0].decode().catch(function () {});
+    }));
+    console.log('[pdf-export][qa] embedded', encoded.size, 'image(s) at up to', used + 'px —', (Array.from(encoded.values()).reduce(function (s, v) { return s + v.length; }, 0) / 1048576).toFixed(2) + 'MB');
   }
 
   function pdfxDownloadBlob(blob, filename) {
