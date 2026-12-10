@@ -2552,6 +2552,23 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
         <div style="position:relative;height:320px;"><canvas id="chart-category-sales"></canvas></div>
       </div>
 
+      <!-- Category Key Insight — moved up 2026-12-10 per Jaclyn to sit right under the category chart (category_key_insight). -->
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div class="card-title" style="margin-bottom:0;">Key Insight <span style="font-weight:400;color:var(--muted);">(Product Categories)</span></div>
+          <button class="btn-edit" id="catinsight-edit-btn">✏️ Edit</button>
+        </div>
+        <div class="insight-text" id="catinsight-disp" data-placeholder="No insight added yet — click Edit to add one."></div>
+        <div class="insight-editor" id="catinsight-editor" style="display:none;">
+          <textarea id="catinsight-textarea"></textarea>
+          <div class="editor-footer">
+            <span class="editor-note">Saves directly to the report sheet as a draft.</span>
+            <button class="btn-cancel" id="catinsight-cancel">Cancel</button>
+            <button class="btn-save-stage" id="catinsight-save">Save</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Subscriptions — moved here 2026-09-30 per Jaclyn from Marketing >
            Opportunities, restyled to match Dazzle Dry's dd-s-insights
            structure exactly: one "Subscriptions" card wrapping a 2-col KPI
@@ -2575,21 +2592,23 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
         <div style="position:relative;height:260px;"><canvas id="chart-sns"></canvas></div>
       </div>
 
+      <!-- Subscriptions Key Insight — added 2026-12-10 (subscriptions_key_insight, column BF on the report tab). -->
       <div class="card" style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-          <div class="card-title" style="margin-bottom:0;">Key Insight</div>
-          <button class="btn-edit" id="catinsight-edit-btn">✏️ Edit</button>
+          <div class="card-title" style="margin-bottom:0;">Key Insight <span style="font-weight:400;color:var(--muted);">(Subscriptions)</span></div>
+          <button class="btn-edit" id="snsinsight-edit-btn">✏️ Edit</button>
         </div>
-        <div class="insight-text" id="catinsight-disp" data-placeholder="No insight added yet — click Edit to add one."></div>
-        <div class="insight-editor" id="catinsight-editor" style="display:none;">
-          <textarea id="catinsight-textarea"></textarea>
+        <div class="insight-text" id="snsinsight-disp" data-placeholder="No insight added yet — click Edit to add one."></div>
+        <div class="insight-editor" id="snsinsight-editor" style="display:none;">
+          <textarea id="snsinsight-textarea"></textarea>
           <div class="editor-footer">
             <span class="editor-note">Saves directly to the report sheet as a draft.</span>
-            <button class="btn-cancel" id="catinsight-cancel">Cancel</button>
-            <button class="btn-save-stage" id="catinsight-save">Save</button>
+            <button class="btn-cancel" id="snsinsight-cancel">Cancel</button>
+            <button class="btn-save-stage" id="snsinsight-save">Save</button>
           </div>
         </div>
       </div>
+
     </div>
 
     <!-- Reviews & Ratings — added 2026-10-06 per Jaclyn, copied from skinside
@@ -14468,6 +14487,14 @@ document.addEventListener('DOMContentLoaded', function() {
     fields: [{ key: 'category_key_insight', displayId: 'catinsight-disp', textareaId: 'catinsight-textarea', placeholder: 'No insight added yet — click Edit to add one.' }],
     editBtnId: 'catinsight-edit-btn', saveBtnId: 'catinsight-save', cancelBtnId: 'catinsight-cancel', editorId: 'catinsight-editor',
   });
+  // Subscriptions Key Insight (2026-12-10) — its own block under the
+  // Subscriptions card; the category one above now sits under the category chart.
+  // subscriptions_key_insight is already a column on both report tabs (BF).
+  window.wireInsightBlock({
+    scope: 'monthly',
+    fields: [{ key: 'subscriptions_key_insight', displayId: 'snsinsight-disp', textareaId: 'snsinsight-textarea', placeholder: 'No insight added yet — click Edit to add one.' }],
+    editBtnId: 'snsinsight-edit-btn', saveBtnId: 'snsinsight-save', cancelBtnId: 'snsinsight-cancel', editorId: 'snsinsight-editor',
+  });
 
   window.wireInsightBlock({
     scope: 'monthly',
@@ -22954,20 +22981,22 @@ function csRenderVocThemes(themeRow) {
   // editable Key Insight text.
   function buildSalesInsightsPage(monthYear) {
     const subsKpis = ['kpi-active-subs', 'kpi-retention'].map(pdfxKpi);
-    const keyInsight = pdfxText('#catinsight-disp');
+    const keyInsight = pdfxText('#catinsight-disp');   // category_key_insight — under the category chart
+    const snsInsight = pdfxText('#snsinsight-disp');   // subscriptions_key_insight — under Subscriptions (2026-12-10)
     return '' +
       '<div class="pdfx-page">' +
         '<div class="pdfx-inner">' +
           pdfxHeaderBand(monthYear, 'Insights') +
           '<div class="pdfx-chlabel">Insights</div>' +
           '<div class="pdfx-card" style="margin-top:6px;margin-bottom:14px;"><div class="pdfx-card-title">Unit Sales by Product Category</div>' + pdfxChartBlock('_categorySalesChart') + '</div>' +
+          (keyInsight ? '<div class="pdfx-card" style="margin-bottom:14px;"><div class="pdfx-card-title">Key Insight</div><div class="pdfx-insight">' + pdfxEscape(keyInsight) + '</div></div>' : '') +
           '<div class="pdfx-card" style="margin-bottom:14px;">' +
             '<div class="pdfx-card-title">Subscriptions</div>' +
             '<div class="pdfx-kpis n2" style="margin-bottom:10px;">' + subsKpis.map(pdfxKpiCardHtml).join('') + '</div>' +
             '<div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;">Active Subscriptions by Month</div>' +
             pdfxChartBlock('_snsChart') +
           '</div>' +
-          (keyInsight ? '<div class="pdfx-card" style="margin-bottom:0;"><div class="pdfx-card-title">Key Insight</div><div class="pdfx-insight">' + pdfxEscape(keyInsight) + '</div></div>' : '') +
+          (snsInsight ? '<div class="pdfx-card" style="margin-bottom:0;"><div class="pdfx-card-title">Key Insight</div><div class="pdfx-insight">' + pdfxEscape(snsInsight) + '</div></div>' : '') +
         '</div>' +
       '</div>';
   }
