@@ -69,6 +69,15 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
 .nav-brand-head{font-size:12.5px;font-weight:800;color:#fff;letter-spacing:.06em;text-transform:uppercase;padding:16px 10px 3px;}
 /* Brand names in the Internal section — brand green so they stand out (2026-11-19) */
 #nav-internal-section .nav-brand-head{color:var(--green);}
+/* Internal section — per-brand on/off switch (2026-12-10). Off = that brand's
+   internal pages are hidden; the brand name + switch stay so it can be turned back on. */
+.nav-brand-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;user-select:none;}
+.nav-brand-switch{position:relative;flex:0 0 30px;width:30px;height:17px;border-radius:999px;border:0;padding:0;cursor:pointer;background:rgba(255,255,255,0.18);transition:background .15s;}
+.nav-brand-switch::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s;}
+.nav-brand-switch.on{background:var(--green);}
+.nav-brand-switch.on::after{transform:translateX(13px);}
+.nav-brand-toggle.off{color:rgba(255,255,255,0.45) !important;}
+.nav-int-pages.off{display:none;}
 #page-pbj{padding:0 !important;}
 #pbj-frame{display:block;width:100%;height:100vh;border:0;background:var(--bg);}
 .sb-brand-sub{font-size:10px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:.08em;margin-top:3px;}
@@ -142,7 +151,7 @@ nav > .nav-btn:not(.active):hover{color:#fff;}
    shared .kpi-row's auto-fit would otherwise pack as many as fit per
    row (8+3 on a normal desktop width) rather than a clean 6+5 split. */
 #ppc-blended-kpi-row{grid-template-columns:repeat(6,1fr);}
-.kpi-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px 20px;height:116px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-start;}
+.kpi-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px 20px;min-height:116px;height:auto;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-start;}
 .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:11px;}
 .kpi-value{font-size:30px;font-weight:600;letter-spacing:-1px;line-height:1;color:var(--navy);font-family:var(--font-subheader);}
 .kpi-value.sm{font-size:30px;}
@@ -1571,7 +1580,10 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
     <div class="nav-internal-divider"></div>
     <div class="sb-internal-badge" id="sb-internal-badge" style="display:none;">Internal</div>
 
-    <div class="nav-brand-head">skinside SEOUL</div>
+    <div class="nav-brand-head nav-brand-toggle" data-int-brand="skinside" onclick="toggleInternalBrand('skinside')">
+      <span>skinside SEOUL</span><button type="button" class="nav-brand-switch on" role="switch" aria-checked="true" aria-label="Show skinside SEOUL internal pages"></button>
+    </div>
+    <div class="nav-int-pages" id="nav-int-skinside">
     <div class="nav-section">Overview</div>
     <button class="nav-btn" onclick="showPage('overview',this)">
       <svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1.2"/><rect x="9" y="1" width="6" height="6" rx="1.2"/><rect x="1" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg>Overview
@@ -1611,8 +1623,13 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
       <svg viewBox="0 0 16 16"><path d="M8 14C8 8 3 5 3 5s1 5 5 9z"/><path d="M8 14C8 8 13 5 13 5s-1 5-5 9z"/><path d="M8 2v12"/></svg>Organic
     </button>
 
+    </div><!-- /nav-int-skinside -->
+
     <div class="nav-internal-divider"></div>
-    <div class="nav-brand-head">PB &amp; Jay</div>
+    <div class="nav-brand-head nav-brand-toggle" data-int-brand="pbj" onclick="toggleInternalBrand('pbj')">
+      <span>PB &amp; Jay</span><button type="button" class="nav-brand-switch on" role="switch" aria-checked="true" aria-label="Show PB &amp; Jay internal pages"></button>
+    </div>
+    <div class="nav-int-pages" id="nav-int-pbj">
     <div class="nav-section">Overview</div>
     <button class="nav-btn" onclick="showPbjPage('overview',this)">
       <svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1.2"/><rect x="9" y="1" width="6" height="6" rx="1.2"/><rect x="1" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg>Overview
@@ -1650,8 +1667,37 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
     <button class="nav-btn" onclick="showPbjPage('organic',this)">
       <svg viewBox="0 0 16 16"><path d="M8 14C8 8 3 5 3 5s1 5 5 9z"/><path d="M8 14C8 8 13 5 13 5s-1 5-5 9z"/><path d="M8 2v12"/></svg>Organic
     </button>
+    </div><!-- /nav-int-pbj -->
     </div>
   </nav>
+  <script>
+  // Internal section brand switches (2026-12-10): each brand's internal pages
+  // show only while its switch is on. Remembered per browser.
+  (function () {
+    var KEY = 'combo-internal-brands';
+    var state = { skinside: true, pbj: true };
+    try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) { state.skinside = saved.skinside !== false; state.pbj = saved.pbj !== false; } } catch (e) {}
+    function apply() {
+      ['skinside', 'pbj'].forEach(function (b) {
+        var on = !!state[b];
+        var pages = document.getElementById('nav-int-' + b);
+        var head = document.querySelector('.nav-brand-toggle[data-int-brand="' + b + '"]');
+        if (pages) pages.classList.toggle('off', !on);
+        if (head) {
+          head.classList.toggle('off', !on);
+          var sw = head.querySelector('.nav-brand-switch');
+          if (sw) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
+        }
+      });
+    }
+    window.toggleInternalBrand = function (b) {
+      state[b] = !state[b];
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      apply();
+    };
+    apply();
+  })();
+  </script>
   <!-- Medaltus logo — moved to the bottom of the sidebar, centered (2026-11-19). -->
   <div class="sb-footer-logo"><img src="/Medaltus_Typeface Logo_dark bground_RGB.png" alt="Medaltus"></div>
 </aside>
