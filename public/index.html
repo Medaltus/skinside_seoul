@@ -69,15 +69,14 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
 .nav-brand-head{font-size:12.5px;font-weight:800;color:#fff;letter-spacing:.06em;text-transform:uppercase;padding:16px 10px 3px;}
 /* Brand names in the Internal section — brand green so they stand out (2026-11-19) */
 #nav-internal-section .nav-brand-head{color:var(--green);}
-/* Internal section — per-brand on/off switch (2026-12-10). Off = that brand's
-   internal pages are hidden; the brand name + switch stay so it can be turned back on. */
-.nav-brand-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;user-select:none;}
-.nav-brand-switch{position:relative;flex:0 0 30px;width:30px;height:17px;border-radius:999px;border:0;padding:0;cursor:pointer;background:rgba(255,255,255,0.18);transition:background .15s;}
-.nav-brand-switch::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s;}
-.nav-brand-switch.on{background:var(--green);}
-.nav-brand-switch.on::after{transform:translateX(13px);}
-.nav-brand-toggle.off{color:rgba(255,255,255,0.45) !important;}
-.nav-int-pages.off{display:none;}
+/* Internal section — brand pill toggle (2026-12-10). One brand at a time:
+   the highlighted pill's internal pages show, the other brand's are hidden. */
+.nav-int-toggle{display:flex;margin:2px 4px 6px;padding:3px;gap:3px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.10);border-radius:999px;}
+.nav-int-pill{flex:1;border:0;background:transparent;color:rgba(255,255,255,0.60);font-family:var(--font);font-size:11px;font-weight:700;letter-spacing:.03em;padding:6px 8px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .13s,color .13s;}
+.nav-int-pill:hover{color:#fff;}
+.nav-int-pill.active{background:var(--green);color:var(--navy);}
+.nav-int-pages{display:none;}
+.nav-int-pages.active{display:block;}
 #page-pbj{padding:0 !important;}
 #pbj-frame{display:block;width:100%;height:100vh;border:0;background:var(--bg);}
 .sb-brand-sub{font-size:10px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:.08em;margin-top:3px;}
@@ -1579,11 +1578,12 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
     <div id="nav-internal-section" style="display:none;">
     <div class="nav-internal-divider"></div>
     <div class="sb-internal-badge" id="sb-internal-badge" style="display:none;">Internal</div>
-
-    <div class="nav-brand-head nav-brand-toggle" data-int-brand="skinside" onclick="toggleInternalBrand('skinside')">
-      <span>skinside SEOUL</span><button type="button" class="nav-brand-switch on" role="switch" aria-checked="true" aria-label="Show skinside SEOUL internal pages"></button>
+    <div class="nav-int-toggle" role="tablist" aria-label="Internal pages brand">
+      <button type="button" class="nav-int-pill active" data-int-brand="skinside" role="tab" aria-selected="true" onclick="setInternalBrand('skinside')">skinside SEOUL</button>
+      <button type="button" class="nav-int-pill" data-int-brand="pbj" role="tab" aria-selected="false" onclick="setInternalBrand('pbj')">PB &amp; Jay</button>
     </div>
-    <div class="nav-int-pages" id="nav-int-skinside">
+
+    <div class="nav-int-pages active" id="nav-int-skinside">
     <div class="nav-section">Overview</div>
     <button class="nav-btn" onclick="showPage('overview',this)">
       <svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1.2"/><rect x="9" y="1" width="6" height="6" rx="1.2"/><rect x="1" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg>Overview
@@ -1625,10 +1625,6 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
 
     </div><!-- /nav-int-skinside -->
 
-    <div class="nav-internal-divider"></div>
-    <div class="nav-brand-head nav-brand-toggle" data-int-brand="pbj" onclick="toggleInternalBrand('pbj')">
-      <span>PB &amp; Jay</span><button type="button" class="nav-brand-switch on" role="switch" aria-checked="true" aria-label="Show PB &amp; Jay internal pages"></button>
-    </div>
     <div class="nav-int-pages" id="nav-int-pbj">
     <div class="nav-section">Overview</div>
     <button class="nav-btn" onclick="showPbjPage('overview',this)">
@@ -1671,31 +1667,24 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
     </div>
   </nav>
   <script>
-  // Internal section brand switches (2026-12-10): each brand's internal pages
-  // show only while its switch is on. Remembered per browser.
+  // Internal brand pill toggle (2026-12-10): shows the internal pages of the
+  // highlighted brand only. Remembered per browser; skinside SEOUL by default.
   (function () {
-    var KEY = 'combo-internal-brands';
-    var state = { skinside: true, pbj: true };
-    try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) { state.skinside = saved.skinside !== false; state.pbj = saved.pbj !== false; } } catch (e) {}
-    function apply() {
-      ['skinside', 'pbj'].forEach(function (b) {
-        var on = !!state[b];
-        var pages = document.getElementById('nav-int-' + b);
-        var head = document.querySelector('.nav-brand-toggle[data-int-brand="' + b + '"]');
-        if (pages) pages.classList.toggle('off', !on);
-        if (head) {
-          head.classList.toggle('off', !on);
-          var sw = head.querySelector('.nav-brand-switch');
-          if (sw) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
-        }
+    var KEY = 'combo-internal-brand';
+    function setInternalBrand(b) {
+      if (b !== 'pbj') b = 'skinside';
+      document.querySelectorAll('.nav-int-pill').forEach(function (p) {
+        var on = p.getAttribute('data-int-brand') === b;
+        p.classList.toggle('active', on); p.setAttribute('aria-selected', on ? 'true' : 'false');
       });
+      ['skinside', 'pbj'].forEach(function (x) {
+        var el = document.getElementById('nav-int-' + x); if (el) el.classList.toggle('active', x === b);
+      });
+      try { localStorage.setItem(KEY, b); } catch (e) {}
     }
-    window.toggleInternalBrand = function (b) {
-      state[b] = !state[b];
-      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
-      apply();
-    };
-    apply();
+    window.setInternalBrand = setInternalBrand;
+    var saved = 'skinside'; try { saved = localStorage.getItem(KEY) || 'skinside'; } catch (e) {}
+    setInternalBrand(saved);
   })();
   </script>
   <!-- Medaltus logo — moved to the bottom of the sidebar, centered (2026-11-19). -->
