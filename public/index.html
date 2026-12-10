@@ -2513,6 +2513,23 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
         <div style="position:relative;height:320px;"><canvas id="chart-category-sales"></canvas></div>
       </div>
 
+      <!-- Category Key Insight — moved up 2026-12-10 per Jaclyn to sit right under the category chart (category_key_insight). -->
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div class="card-title" style="margin-bottom:0;">Key Insight <span style="font-weight:400;color:var(--muted);">(Product Categories)</span></div>
+          <button class="btn-edit" id="ins-catinsight-edit-btn">✏️ Edit</button>
+        </div>
+        <div class="insight-text key-insight" id="ins-catinsight-text">Loading…</div>
+        <div class="insight-editor" id="ins-catinsight-editor">
+          <textarea id="ins-catinsight-textarea"></textarea>
+          <div class="editor-footer">
+            <span class="editor-note">Saves to this month's report row. Can be left blank — nothing here is required.</span>
+            <button class="btn-cancel" id="ins-catinsight-cancel">Cancel</button>
+            <button class="btn-save-stage" id="ins-catinsight-save">Save</button>
+          </div>
+        </div>
+      </div>
+
       <div class="card" style="margin-bottom:16px;">
         <div class="card-title">Subscriptions</div>
         <div class="kpi-row" style="grid-template-columns:repeat(2,1fr);margin-bottom:16px;">
@@ -2526,21 +2543,23 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
         <div style="position:relative;height:260px;"><canvas id="chart-sns"></canvas></div>
       </div>
 
-      <div class="card">
+      <!-- Subscriptions Key Insight — added 2026-12-10 (subscriptions_key_insight, column BF on the report tab). -->
+      <div class="card" style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-          <div class="card-title" style="margin-bottom:0;">Key Insight</div>
-          <button class="btn-edit" id="ins-catinsight-edit-btn">✏️ Edit</button>
+          <div class="card-title" style="margin-bottom:0;">Key Insight <span style="font-weight:400;color:var(--muted);">(Subscriptions)</span></div>
+          <button class="btn-edit" id="ins-snsinsight-edit-btn">✏️ Edit</button>
         </div>
-        <div class="insight-text key-insight" id="ins-catinsight-text">Loading…</div>
-        <div class="insight-editor" id="ins-catinsight-editor">
-          <textarea id="ins-catinsight-textarea"></textarea>
+        <div class="insight-text key-insight" id="ins-snsinsight-text">Loading…</div>
+        <div class="insight-editor" id="ins-snsinsight-editor">
+          <textarea id="ins-snsinsight-textarea"></textarea>
           <div class="editor-footer">
             <span class="editor-note">Saves to this month's report row. Can be left blank — nothing here is required.</span>
-            <button class="btn-cancel" id="ins-catinsight-cancel">Cancel</button>
-            <button class="btn-save-stage" id="ins-catinsight-save">Save</button>
+            <button class="btn-cancel" id="ins-snsinsight-cancel">Cancel</button>
+            <button class="btn-save-stage" id="ins-snsinsight-save">Save</button>
           </div>
         </div>
       </div>
+
     </div>
 
     <!-- Brand Momentum — REBUILT 2026-10-05 per Jaclyn: per-product cards
@@ -5459,7 +5478,7 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
 // Loads /pbj_index.html once into #pbj-frame, then calls PB & Jay's own
 // showPage() inside it with PB & Jay's matching nav button (its showPage
 // needs one). Same origin, so the frame shares the Clerk sign-in.
-const PBJ_FRAME_VERSION = '2026-12-10a';
+const PBJ_FRAME_VERSION = '2026-12-10b';
 window.showPbjPage = function (pid, btn) {
   showPage('pbj', btn);
   const tb = document.getElementById('global-topbar'); if (tb) tb.style.display = 'none'; // PB & Jay's own top bar (incl. its PDF export) shows inside the frame
@@ -13656,6 +13675,14 @@ document.addEventListener('DOMContentLoaded', function() {
     scope: 'monthly',
     fields: [{ key: 'category_key_insight', displayId: 'ins-catinsight-text', textareaId: 'ins-catinsight-textarea', placeholder: 'No insight added yet — click Edit to add one.' }],
     editBtnId: 'ins-catinsight-edit-btn', saveBtnId: 'ins-catinsight-save', cancelBtnId: 'ins-catinsight-cancel', editorId: 'ins-catinsight-editor',
+  });
+  // Subscriptions Key Insight (2026-12-10) — its own block under the
+  // Subscriptions card; the category one above now sits under the category chart.
+  // subscriptions_key_insight is already a column on both report tabs (BF).
+  window.wireInsightBlock({
+    scope: 'monthly',
+    fields: [{ key: 'subscriptions_key_insight', displayId: 'ins-snsinsight-text', textareaId: 'ins-snsinsight-textarea', placeholder: 'No insight added yet — click Edit to add one.' }],
+    editBtnId: 'ins-snsinsight-edit-btn', saveBtnId: 'ins-snsinsight-save', cancelBtnId: 'ins-snsinsight-cancel', editorId: 'ins-snsinsight-editor',
   });
   window.wireInsightBlock({
     scope: 'monthly',
@@ -23130,7 +23157,8 @@ async function loadAuditResultsFromSheet() {
   // Opportunities), then the Key Insight. Mirrors the live Insights tab.
   function buildSalesInsightsPage(monthYear) {
     const kpis = ['kpi-active-subs', 'kpi-retention'].map(pdfxKpi);
-    const insight = pdfxText('#ins-catinsight-text');
+    const insight = pdfxText('#ins-catinsight-text');       // category_key_insight — under the category chart
+    const snsInsight = pdfxText('#ins-snsinsight-text');    // subscriptions_key_insight — under Subscriptions (2026-12-10)
     return '' +
       '<div class="pdfx-page">' +
         '<div class="pdfx-inner">' +
@@ -23138,10 +23166,11 @@ async function loadAuditResultsFromSheet() {
           '<div class="pdfx-chlabel">Insights</div>' +
           '<div class="pdfx-card"><div class="pdfx-card-title">Unit Sales by Product Category</div>' +
             pdfxChartBlock('_categorySalesChart', 'Category chart not loaded yet — open the Insights tab once, then re-export.') + '</div>' +
+          (insight ? '<div class="pdfx-insight"><strong>Key Insight:</strong> ' + pdfxEscape(insight) + '</div>' : '') +
           '<div class="pdfx-card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><div class="pdfx-card-title" style="margin-bottom:0;">Subscriptions</div><div>' + pdfxLegendHtml('legend-sns') + '</div></div>' +
             '<div class="pdfx-kpis n2" style="margin-top:6px;">' + kpis.map(pdfxKpiCardHtml).join('') + '</div>' +
             pdfxChartBlock('_snsChart', 'No subscription history to chart yet.') + '</div>' +
-          (insight ? '<div class="pdfx-insight"><strong>Key Insight:</strong> ' + pdfxEscape(insight) + '</div>' : '') +
+          (snsInsight ? '<div class="pdfx-insight"><strong>Key Insight:</strong> ' + pdfxEscape(snsInsight) + '</div>' : '') +
         '</div>' +
       '</div>';
   }
