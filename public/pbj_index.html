@@ -1665,6 +1665,11 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
 .ovtp-pill.good{background:rgba(36,233,163,0.16);color:#128a63;}
 .ovtp-pill.bad{background:rgba(219,55,45,0.12);color:#db372d;}
 .ovtp-pill.none{background:var(--bg2);color:var(--muted);}
+/* External Opportunities — Accomplished images (2026-12-11): larger than the internal
+   56px thumbnails since this is the read-only view; click opens the full image. */
+.mx-acc-images{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.mx-acc-images a{display:block;line-height:0;}
+.mx-acc-images img{width:150px;height:150px;object-fit:cover;border-radius:6px;border:1px solid var(--border);}
 </style>
 <link rel="icon" type="image/png" href="PBJ_favicon.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -2976,14 +2981,48 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
        replica. Wired up by initMarketingExternalPage(). -->
   <div class="page" id="page-marketing-external">
     <div class="page-hd">
-      <div><div class="page-title">Marketing</div><div class="page-sub">Brand stewardship · Growth opportunities</div></div>
+      <div><div class="page-title">Marketing</div><div class="page-sub">Insights · Brand stewardship · Growth opportunities</div></div>
     </div>
     <div class="channel-tabs">
-      <button class="ch-tab active" onclick="showChannel('marketing-external','mx-stewardship',this)">Brand Stewardship</button>
+      <button class="ch-tab active" onclick="showChannel('marketing-external','mx-insights',this)">Insights</button>
+      <button class="ch-tab" onclick="showChannel('marketing-external','mx-stewardship',this)">Brand Stewardship</button>
       <button class="ch-tab" onclick="showChannel('marketing-external','mx-opportunities',this)">Opportunities</button>
     </div>
 
-    <div class="channel-page active" id="mx-stewardship">
+    <!-- ═══ Insights — added 2026-12-11 per Jaclyn: read-only copy of the internal
+         Marketing > Insights tab for the most recently APPROVED month (same chart
+         code, months after the approved month left out; Key Insights from the
+         approved report row, hidden when blank). Wired by initMarketingExternalPage(). ═══ -->
+    <div class="channel-page active" id="mx-insights">
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px;" id="mx-insights-date-note">Loading…</div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">Unit Sales by Product Category</div>
+        <div id="mx-ins-category-empty" style="display:none;color:var(--muted);font-size:12px;padding:30px 0;text-align:center;">No category sales to chart yet.</div>
+        <div style="position:relative;height:320px;"><canvas id="mx-chart-category-sales"></canvas></div>
+      </div>
+      <div class="card" id="mx-ins-catinsight-card" style="margin-bottom:16px;display:none;">
+        <div class="card-title">Key Insight <span style="font-weight:400;color:var(--muted);">(Product Categories)</span></div>
+        <div class="insight-text key-insight" id="mx-ins-catinsight-text"></div>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">Subscriptions</div>
+        <div class="kpi-row" style="grid-template-columns:repeat(2,1fr);margin-bottom:16px;">
+          <div class="kpi-card" id="mx-ins-kpi-active-subs"><div class="kpi-label">Active Subscriptions</div><div class="kpi-value">—</div><div class="kpi-mom flat">Loading…</div></div>
+          <div class="kpi-card" id="mx-ins-kpi-retention"><div class="kpi-label">Subscribe &amp; Save Retention (90 Days)</div><div class="kpi-value">—</div><div class="kpi-mom flat">Loading…</div></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div style="font-size:11px;color:var(--muted);font-weight:600;">Active Subscriptions by Month</div>
+          <div id="mx-ins-legend-sns" style="display:flex;align-items:center;"></div>
+        </div>
+        <div style="position:relative;height:260px;"><canvas id="mx-ins-chart-sns"></canvas></div>
+      </div>
+      <div class="card" id="mx-ins-snsinsight-card" style="margin-bottom:16px;display:none;">
+        <div class="card-title">Key Insight <span style="font-weight:400;color:var(--muted);">(Subscriptions)</span></div>
+        <div class="insight-text key-insight" id="mx-ins-snsinsight-text"></div>
+      </div>
+    </div>
+
+    <div class="channel-page" id="mx-stewardship">
 
       <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px;" id="mx-stewardship-date-note">Loading…</div>
 
@@ -3037,18 +3076,41 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
 
     </div>
     <div class="channel-page" id="mx-opportunities">
-
-      <div class="section-label">Subscribe &amp; Save</div>
-      <div class="kpi-row" style="margin-bottom:20px;">
-        <div class="kpi-card" id="mx-kpi-active-subs"><div class="kpi-label">Active Subscriptions</div><div class="kpi-value" style="font-size:36px;">—</div><div class="kpi-mom flat">Loading…</div></div>
-        <div class="kpi-card" id="mx-kpi-retention"><div class="kpi-label">Subscribe &amp; Save Retention (90 Days)</div><div class="kpi-value" style="font-size:36px;">—</div><div class="kpi-mom flat">Loading…</div></div>
-      </div>
-      <div class="card" style="margin-bottom:20px;">
+      <!-- REBUILT 2026-12-11 per Jaclyn: matches the internal Opportunities tab —
+           What's Been Accomplished (with images) + Future Opportunities, from the
+           most recently APPROVED report row. Subscribe &amp; Save moved to Insights. -->
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px;" id="mx-opp-date-note">Loading…</div>
+      <div class="card" id="mx-acc-section" style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-          <div class="card-title" style="margin-bottom:0;">Active Subscriptions by Month</div>
-          <div id="legend-mx-sns" style="display:flex;align-items:center;"></div>
+          <div class="card-title" style="margin-bottom:0;">What's Been Accomplished</div>
         </div>
-        <div style="position:relative;height:320px;"><canvas id="mx-chart-sns"></canvas></div>
+        <div class="opp-grid" id="mx-acc-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="opp-card" id="mx-acc-card-1" style="display:none;">
+            <div class="opp-title" id="mx-acc-title-1"></div>
+            <div class="opp-subtitle" id="mx-acc-subtitle-1"></div>
+            <div class="opp-body" id="mx-acc-body-1"></div>
+            <div class="mx-acc-images" id="mx-acc-images-1"></div>
+          </div>
+          <div class="opp-card" id="mx-acc-card-2" style="display:none;">
+            <div class="opp-title" id="mx-acc-title-2"></div>
+            <div class="opp-subtitle" id="mx-acc-subtitle-2"></div>
+            <div class="opp-body" id="mx-acc-body-2"></div>
+            <div class="mx-acc-images" id="mx-acc-images-2"></div>
+          </div>
+          <div class="opp-card" id="mx-acc-card-3" style="display:none;">
+            <div class="opp-title" id="mx-acc-title-3"></div>
+            <div class="opp-subtitle" id="mx-acc-subtitle-3"></div>
+            <div class="opp-body" id="mx-acc-body-3"></div>
+            <div class="mx-acc-images" id="mx-acc-images-3"></div>
+          </div>
+          <div class="opp-card" id="mx-acc-card-4" style="display:none;">
+            <div class="opp-title" id="mx-acc-title-4"></div>
+            <div class="opp-subtitle" id="mx-acc-subtitle-4"></div>
+            <div class="opp-body" id="mx-acc-body-4"></div>
+            <div class="mx-acc-images" id="mx-acc-images-4"></div>
+          </div>
+        </div>
+        <div id="mx-acc-empty-state" style="display:none;color:var(--muted);font-size:12px;padding:8px 0;">Nothing added for this report.</div>
       </div>
 
       <div class="card" style="margin-bottom:16px;">
@@ -6133,8 +6195,16 @@ function renderStewardshipCharts(investData, impressData) {
 // sheet from here — every fetch logs the actual column headers it found,
 // so if a guess is wrong it's immediately visible in the console rather
 // than requiring another blind round-trip. Per Jaclyn 2026-07-14.
-async function initSns() {
-  const canvas = document.getElementById('chart-sns');
+async function initSns(opts) {
+  // 2026-12-11: optional opts lets the EXTERNAL Marketing > Insights tab run
+  // this exact same code into its own elements, ignoring months after the
+  // approved report month. Called with no args = unchanged internal behavior.
+  opts = opts || {};
+  const SNS_CHART_KEY = opts.chartKey || '_snsChart';
+  const SNS_LEGEND_ID = opts.legendId || 'legend-sns';
+  const SNS_UNTIL = opts.until || null;
+  const snsWithinUntil = x => !SNS_UNTIL || isNaN(x.y) || isNaN(x.m) || (x.y * 12 + x.m) <= (SNS_UNTIL.year * 12 + SNS_UNTIL.month);
+  const canvas = document.getElementById(opts.canvasId || 'chart-sns');
   if (!canvas) return;
 
   function csvUrl(sheetId, gid) {
@@ -6193,8 +6263,8 @@ async function initSns() {
   // to the same safe, ID-based pattern retentionKpiEl already used below
   // — resolves correctly regardless of which page/container the card
   // lives in.
-  const subsKpiEl = document.querySelector('#kpi-active-subs .kpi-value') || null;
-  const retentionKpiEl = document.querySelector('#kpi-retention .kpi-value') || null;
+  const subsKpiEl = document.querySelector('#' + (opts.subsKpiId || 'kpi-active-subs') + ' .kpi-value') || null;
+  const retentionKpiEl = document.querySelector('#' + (opts.retentionKpiId || 'kpi-retention') + ' .kpi-value') || null;
 
   try {
     const [totalsCsv, retentionCsv] = await Promise.all([
@@ -6212,7 +6282,7 @@ async function initSns() {
       const useRows = brandRows.length ? brandRows : rows;
       console.log('[PBJ][subscriptions] rows after brand filter:', useRows.length, '(', rows.length - useRows.length, 'dropped by brand filter )');
 
-      const withDate = useRows.map(r => ({ row: r, y: parseInt(r.year, 10), m: parseInt(r.month, 10) }));
+      const withDate = useRows.map(r => ({ row: r, y: parseInt(r.year, 10), m: parseInt(r.month, 10) })).filter(snsWithinUntil);
       const sortable = withDate.length > 0 && withDate.every(x => !isNaN(x.y) && !isNaN(x.m));
       if (sortable) withDate.sort((a, b) => (a.y - b.y) || (a.m - b.m));
       if (withDate.length) {
@@ -6305,7 +6375,7 @@ async function initSns() {
         }
         const yoyDatasets = jbjYoyBuildDatasets(yoyRows);
         { const _prevSns = Chart.getChart(canvas); if (_prevSns) _prevSns.destroy(); } // initSns runs on load AND on Sales > Insights — destroy before re-create
-        window._snsChart = new Chart(canvas, {
+        window[SNS_CHART_KEY] = new Chart(canvas, {
           type: 'line',
           data: { labels: YOY_MONTHS, datasets: yoyDatasets },
           options: {
@@ -6324,7 +6394,7 @@ async function initSns() {
             },
           },
         });
-        jbjRenderYoyLegend(window._snsChart, 'legend-sns');
+        jbjRenderYoyLegend(window[SNS_CHART_KEY], SNS_LEGEND_ID);
         if (subsKpiEl) subsKpiEl.textContent = Math.round(values[values.length - 1]).toLocaleString();
         const subsMomEl = subsKpiEl ? subsKpiEl.nextElementSibling : null;
         if (subsMomEl) {
@@ -6368,7 +6438,7 @@ async function initSns() {
       // per brand (i.e. it's historical, not a single current snapshot).
       // Detecting that rather than assuming it, so this doesn't silently
       // show a fabricated MOM if the sheet turns out to be snapshot-only.
-      const withDateR = useRows.map(r => ({ row: r, y: parseInt(r.year, 10), m: parseInt(r.month, 10) }));
+      const withDateR = useRows.map(r => ({ row: r, y: parseInt(r.year, 10), m: parseInt(r.month, 10) })).filter(snsWithinUntil);
       const hasHistory = withDateR.length > 1 && withDateR.every(x => !isNaN(x.y) && !isNaN(x.m));
       if (!hasHistory) {
         console.warn('[PBJ][subscriptions] hasHistory=false — reason:', withDateR.length <= 1 ? ('only ' + withDateR.length + ' row(s) after brand filter, need 2+') : 'year/month not parsing as numbers on every row — check column names/values above');
@@ -8936,17 +9006,25 @@ async function initSns() {
 
       console.log('[PBJ] syncCsv length:', syncCsv.length, 'isCsv:', isCsv(syncCsv));
       console.log('[PBJ] histCsv length:', histCsv.length, 'isCsv:', isCsv(histCsv));
-      const syncRows = isCsv(syncCsv) ? filterRows(parseCsv(syncCsv)) : [];
-      const histRows = isCsv(histCsv) ? filterRows(parseCsv(histCsv)) : [];
+      let syncRows = isCsv(syncCsv) ? filterRows(parseCsv(syncCsv)) : [];
+      let histRows = isCsv(histCsv) ? filterRows(parseCsv(histCsv)) : [];
 
-      // Combine all rows (sync is more up-to-date; for dedup we rely on order_id coverage being correct per sheet)
-      const allRows = [...syncRows, ...histRows];
+      // 2026-12-11 per Jaclyn: the external Amazon page now uses EXACTLY the
+      // internal Amazon page's rows — the month and prior month from the sync
+      // sheet only (the old sync + historical combination could count an
+      // order twice where the two sheets overlap), and US-marketplace ASINs
+      // only (same getValidUsAmazonAsins() filter as internal), so its KPIs
+      // and Sales by Product table match internal's for the same month.
+      const validUsAsins = await getValidUsAmazonAsins();
+      syncRows = syncRows.filter(r => validUsAsins.has((r.asin || '').trim().toUpperCase()));
+      histRows = histRows.filter(r => validUsAsins.has((r.asin || '').trim().toUpperCase()));
+      const allRows = syncRows; // month / prior month / table — same as internal's _amzSyncRows
 
       // Amazon returns — dated by return_date (when the return happened),
       // not the original order date, same convention as Overview and the
       // internal Amazon Sales page. Returns rows carry their own `asin`
       // column directly, so no SKU→ASIN crosswalk is needed here.
-      const amzReturnRows = isCsv(amzReturnsCsv) ? parseCsv(amzReturnsCsv).filter(r => isEvolisRow(r) && !window.pbjIsExcludedSalesRow(r)) : [];
+      const amzReturnRows = isCsv(amzReturnsCsv) ? parseCsv(amzReturnsCsv).filter(r => isEvolisRow(r) && !window.pbjIsExcludedSalesRow(r) && validUsAsins.has((r.asin || '').trim().toUpperCase())) : [];
       function aggregateAmzReturnsMonth(rows, y, m) {
         const prefix = `${y}-${String(m).padStart(2, '0')}`;
         let totalQty = 0;
@@ -9065,9 +9143,13 @@ async function initSns() {
     }
 
     // Last full month = last full calendar month relative to current year param
-    const now        = new Date();
-    const stopYear   = now.getFullYear();
-    const stopMonth  = now.getMonth(); // 0-indexed = last full month (1-indexed)
+    // 2026-12-11 per Jaclyn: the external chart stops at the most recently
+    // APPROVED report month — months after it (even if their data exists)
+    // aren't shown until that month's report is approved.
+    const _apprM = window.__approvedReportMonth;
+    const now = new Date();
+    const stopYear   = _apprM ? _apprM.year : now.getFullYear();
+    const stopMonth  = _apprM ? _apprM.month : now.getMonth(); // last month to plot (1-indexed)
 
     const COLORS = {
       0: { border: '#24e9a3', bg: 'rgba(36,233,163,0.08)', fill: true  }, // current year
@@ -9083,7 +9165,7 @@ async function initSns() {
       const data   = months12.map((_, idx) => {
         const mo = idx + 1; // 1-indexed
         // Don't plot future months for the current year
-        if (yr === stopYear && mo > stopMonth) return null;
+        if (yr > stopYear || (yr === stopYear && mo > stopMonth)) return null; // nothing past the approved month
         const row = parsed.find(r => r.year === yr && r.month === mo);
         // A past/current month with no matching row is 0 units, not a gap
         // in the data — only genuinely future months should break the
@@ -9582,9 +9664,13 @@ async function initSns() {
     console.log('[WebChart][qa] raw header row:', headers.join(' | '));
     console.log('[WebChart][qa] raw last 2 CSV lines (unparsed):', JSON.stringify(lines.slice(-2)));
 
-    const now       = new Date();
-    const stopYear  = now.getFullYear();
-    const stopMonth = now.getMonth(); // 0-indexed = last full month (1-indexed)
+    // 2026-12-11 per Jaclyn: the external chart stops at the most recently
+    // APPROVED report month — months after it (even if their data exists)
+    // aren't shown until that month's report is approved.
+    const _apprM = window.__approvedReportMonth;
+    const now = new Date();
+    const stopYear  = _apprM ? _apprM.year : now.getFullYear();
+    const stopMonth = _apprM ? _apprM.month : now.getMonth(); // last month to plot (1-indexed)
 
     const COLORS = {
       0: { border: '#24e9a3', bg: 'rgba(36,233,163,0.08)', fill: true  },
@@ -9599,7 +9685,7 @@ async function initSns() {
       const color = COLORS[offset];
       const data  = months12.map((_, idx) => {
         const mo = idx + 1;
-        if (yr === stopYear && mo > stopMonth) return null;
+        if (yr > stopYear || (yr === stopYear && mo > stopMonth)) return null; // nothing past the approved month
         const row = parsed.find(r => r.year === yr && r.month === mo);
         return row ? row.revenue : null;
       });
@@ -9980,8 +10066,10 @@ async function initSns() {
 
       // Net returns against Total Units — Units (Organic) below derives
       // from curr.totalUnits, so netting here alone covers both KPIs.
-      if (curr) curr.totalUnits = Math.max(0, curr.totalUnits - currReturns.totalQty);
-      if (prev) prev.totalUnits = Math.max(0, prev.totalUnits - prevReturns.totalQty);
+      // 2026-12-11 per Jaclyn: external Walmart matches the internal Walmart
+      // page EXACTLY, and internal doesn't net returns against Walmart units —
+      // so no returns netting here either (returns are still fetched above,
+      // just not applied).
 
       if (!curr) {
         setKpiValue('x-wkpi-total-units',   '0');
@@ -10023,7 +10111,7 @@ async function initSns() {
       // own units, joined via Walmart Item ID -> SKU) and returns the
       // totals here so the KPI row and the table underneath it are
       // always mathematically consistent with each other.
-      const wmtTotals = await buildWalmartTopProducts(allRows, year, month, prevYear, prevMonth, currReturns.bySku, prevReturns.bySku);
+      const wmtTotals = await buildWalmartTopProducts(allRows, year, month, prevYear, prevMonth); // no returns netting — same as internal
 
       setKpiValue('x-wkpi-units-ads', fmt(wmtTotals.totalAdUnits));
       setBadge('x-wkpi-units-ads', '.kpi-mom', wmtTotals.totalAdUnitsPrev ? pct(wmtTotals.totalAdUnits, wmtTotals.totalAdUnitsPrev) : null, 'MOM');
@@ -10084,9 +10172,13 @@ async function initSns() {
       }
     }
 
-    const now       = new Date();
-    const stopYear  = now.getFullYear();
-    const stopMonth = now.getMonth(); // 0-indexed = last full month (1-indexed)
+    // 2026-12-11 per Jaclyn: the external chart stops at the most recently
+    // APPROVED report month — months after it (even if their data exists)
+    // aren't shown until that month's report is approved.
+    const _apprM = window.__approvedReportMonth;
+    const now = new Date();
+    const stopYear  = _apprM ? _apprM.year : now.getFullYear();
+    const stopMonth = _apprM ? _apprM.month : now.getMonth(); // last month to plot (1-indexed)
 
     const COLORS = {
       0: { border: '#24e9a3', bg: 'rgba(36,233,163,0.08)', fill: true  }, // current year
@@ -10101,7 +10193,7 @@ async function initSns() {
       const color = COLORS[offset];
       const data  = months12.map((_, idx) => {
         const mo = idx + 1;
-        if (yr === stopYear && mo > stopMonth) return null;
+        if (yr > stopYear || (yr === stopYear && mo > stopMonth)) return null; // nothing past the approved month
         const row = parsed.find(r => r.year === yr && r.month === mo);
         // A past/current month with no matching row is 0 units, not a gap
         // in the data — only genuinely future months should break the
@@ -10319,19 +10411,36 @@ async function initSns() {
     out.push(cur);
     return out;
   }
-  function parseCsv(text) { return window.parseCsvKeepCase(text); } // quote-aware: multi-paragraph cells (2026-10-07)
-  function parseCsvLineSplitUnused(text) {
-    const lines = text.trim().split('\n');
-    const headers = parseCsvLine(lines[0]).map(h => h.replace(/^"|"$/g,'').trim());
-    const rows = [];
-    for (let i = 1; i < lines.length; i++) {
-      if (!lines[i].trim()) continue;
-      const cols = parseCsvLine(lines[i]);
-      const row = {};
-      headers.forEach((h, idx) => { row[h] = (cols[idx] || '').replace(/^"|"$/g,'').trim(); });
-      rows.push(row);
+  // FIXED 2026-12-11: parses character by character so a line break INSIDE a
+  // quoted cell (an exec summary with paragraphs) doesn't split the row —
+  // the old line-by-line split shifted columns on those rows, so a month
+  // marked Approved could read as not approved (skinside's October showed
+  // as September on the external pages).
+  function parseCsv(text) {
+    const records = [];
+    let row = [], cur = '', inQ = false;
+    const src = String(text || '');
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      if (inQ) {
+        if (c === '"') { if (src[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+        else cur += c;
+      } else if (c === '"') inQ = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && src[i + 1] === '\n') i++;
+        row.push(cur); records.push(row); row = []; cur = '';
+      } else cur += c;
     }
-    return rows;
+    if (cur !== '' || row.length) { row.push(cur); records.push(row); }
+    const nonEmpty = records.filter(r => r.some(v => v.trim() !== ''));
+    if (!nonEmpty.length) return [];
+    const headers = nonEmpty[0].map(h => h.trim());
+    return nonEmpty.slice(1).map(cols => {
+      const obj = {};
+      headers.forEach((h, idx) => { obj[h] = (cols[idx] || '').trim(); });
+      return obj;
+    });
   }
 
   // Scans every row on the evolis tab (not a single lookup like fetchRow,
@@ -11433,6 +11542,61 @@ async function initSnsExternal() {
     }
   }
 
+
+  // ── External Marketing > Insights + Accomplished — added 2026-12-11 ──────
+  // Same chart code as the internal Insights tab (initSns / category chart,
+  // run into this tab's own elements and stopped at the approved month), and
+  // the approved report row's Key Insights / Accomplished cards, read-only.
+  const MX_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function mxEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function mxShowText(cardId, textId, val) {
+    const card = document.getElementById(cardId), el = document.getElementById(textId);
+    if (!card || !el) return;
+    if (val) { el.innerHTML = mxEsc(val).replace(/\n/g, '<br>'); card.style.display = ''; }
+    else { el.textContent = ''; card.style.display = 'none'; }
+  }
+  async function mxFetchApprovedRow(key) {
+    if (!key || typeof window.reportInsightsFetchRow !== 'function') return null;
+    try { return await window.reportInsightsFetchRow('pbj', { year: String(key.year), month: String(key.month) }); }
+    catch (e) { console.warn('[MarketingExternal] report row fetch failed:', e.message); return null; }
+  }
+  async function renderInsightsExternal(key, row) {
+    const note = document.getElementById('mx-insights-date-note');
+    if (note) note.textContent = key ? `Showing through ${MX_MONTHS[key.month - 1]} ${key.year} · most recently approved report` : 'No approved report available yet.';
+    if (!key) { mxShowText('mx-ins-catinsight-card', 'mx-ins-catinsight-text', ''); mxShowText('mx-ins-snsinsight-card', 'mx-ins-snsinsight-text', ''); return; }
+    mxShowText('mx-ins-catinsight-card', 'mx-ins-catinsight-text', row && row.category_key_insight);
+    mxShowText('mx-ins-snsinsight-card', 'mx-ins-snsinsight-text', row && row.subscriptions_key_insight);
+    const until = { year: key.year, month: key.month };
+    await Promise.all([
+      typeof window.initSalesInsights === 'function' ? window.initSalesInsights({ canvasId: 'mx-chart-category-sales', chartKey: '_categorySalesChartExt', until, skipSns: true }).catch(e => console.warn('[MarketingExternal] category chart failed:', e.message)) : null,
+      typeof initSns === 'function' ? initSns({ canvasId: 'mx-ins-chart-sns', chartKey: '_snsChartExtIns', legendId: 'mx-ins-legend-sns', subsKpiId: 'mx-ins-kpi-active-subs', retentionKpiId: 'mx-ins-kpi-retention', until }).catch(e => console.warn('[MarketingExternal] subscriptions failed:', e.message)) : null,
+    ]);
+    requestAnimationFrame(() => ['_categorySalesChartExt', '_snsChartExtIns'].forEach(k => { try { if (window[k]) window[k].resize(); } catch (e) {} }));
+  }
+  function renderAccomplishedExternal(key, row) {
+    const note = document.getElementById('mx-opp-date-note');
+    if (note) note.textContent = key ? `Showing ${MX_MONTHS[key.month - 1]} ${key.year} · most recently approved report` : 'No approved report available yet.';
+    let any = false;
+    [1, 2, 3, 4].forEach(n => {
+      const card = document.getElementById(`mx-acc-card-${n}`);
+      if (!card) return;
+      const title = row ? (row[`accomplished${n}_title`] || '') : '';
+      if (!key || !title) { card.style.display = 'none'; return; }
+      any = true;
+      card.style.display = '';
+      document.getElementById(`mx-acc-title-${n}`).textContent = title;
+      const sub = row[`accomplished${n}_subtitle`] || '';
+      const subEl = document.getElementById(`mx-acc-subtitle-${n}`);
+      subEl.textContent = sub; subEl.style.display = sub ? '' : 'none';
+      document.getElementById(`mx-acc-body-${n}`).textContent = row[`accomplished${n}_body`] || '';
+      const urls = [1, 2, 3, 4, 5, 6].map(i => row[`accomplished${n}_image${i}`] || '').filter(Boolean);
+      document.getElementById(`mx-acc-images-${n}`).innerHTML = urls.map(u =>
+        `<a href="${mxEsc(u)}" target="_blank" rel="noopener"><img src="${mxEsc(u)}" alt="" loading="lazy" onerror="this.parentNode.style.display='none'"></a>`).join('');
+    });
+    const empty = document.getElementById('mx-acc-empty-state');
+    if (empty) { empty.textContent = key ? 'Nothing added for this report.' : 'No approved report available yet.'; empty.style.display = any ? 'none' : 'block'; }
+  }
+
   window.initMarketingExternalPage = function () {
     if (window.__marketingExternalPromise) return window.__marketingExternalPromise;
     window.__marketingExternalPromise = (async function () {
@@ -11452,12 +11616,12 @@ async function initSnsExternal() {
         await window.initStewardshipExternal();
       }
       await renderFutureOpportunitiesExternal(key);
-
-      // Fulfillment & CS + Subscribe & Save — always live/current, regardless
-      // of whether anything has ever been approved.
-      await Promise.all([
-        typeof initSnsExternal === 'function' ? initSnsExternal() : null,
-      ]);
+      // Insights + What's Been Accomplished (2026-12-11) — approved month's row.
+      // The old live Subscribe & Save block (initSnsExternal) is retired; that
+      // section now lives on the Insights tab, rendered here.
+      const _mxRow = await mxFetchApprovedRow(key);
+      renderAccomplishedExternal(key, _mxRow);
+      await renderInsightsExternal(key, _mxRow);
     })();
     return window.__marketingExternalPromise;
   };
@@ -14339,10 +14503,15 @@ window.bmRenderMomentumCards = function () {
 // Audit/Products — see runListingAudit's skuToCategory for the original
 // build of this lookup) + triggers the now-relocated initSns() for the
 // Subscriptions card, moved here from Marketing > Opportunities.
-window.initSalesInsights = async function () {
-  initSns(); // Subscriptions card — moved here, function itself unchanged
+window.initSalesInsights = async function (opts) {
+  // 2026-12-11: optional opts = the EXTERNAL Insights tab runs this exact
+  // category-chart code into its own canvas, stopping at the approved month.
+  opts = opts || {};
+  const CK = opts.chartKey || '_categorySalesChart';
+  const UNTIL_KEY = opts.until ? `${opts.until.year}-${String(opts.until.month).padStart(2, '0')}` : null;
+  if (!opts.skipSns) initSns(); // Subscriptions card — moved here, function itself unchanged
 
-  const canvas = document.getElementById('chart-category-sales');
+  const canvas = document.getElementById(opts.canvasId || 'chart-category-sales');
   if (!canvas) return;
   try {
     function isCsv(t) { return !!t && t.trim().length > 0 && !t.trim().startsWith('<'); }
@@ -14430,7 +14599,7 @@ window.initSalesInsights = async function () {
       });
     });
 
-    const monthKeys = Object.keys(byMonth).sort();
+    const monthKeys = Object.keys(byMonth).sort().filter(k => !UNTIL_KEY || k <= UNTIL_KEY);
     if (!monthKeys.length) { console.warn('[PBJ][SalesInsights] no order rows matched a known SKU category — check column K assignments.'); return; }
     const monthAbbr = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const labels = monthKeys.map(k => { const [y, m] = k.split('-'); return `${monthAbbr[parseInt(m, 10) - 1]} '${y.slice(2)}`; });
@@ -14442,8 +14611,8 @@ window.initSalesInsights = async function () {
       backgroundColor: COLORS[i % COLORS.length],
     }));
 
-    if (window._categorySalesChart) { window._categorySalesChart.destroy(); window._categorySalesChart = null; }
-    window._categorySalesChart = new Chart(canvas, {
+    if (window[CK]) { window[CK].destroy(); window[CK] = null; }
+    window[CK] = new Chart(canvas, {
       type: 'bar',
       data: { labels, datasets },
       options: {
