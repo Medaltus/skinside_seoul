@@ -26672,20 +26672,13 @@ async function loadHomeTotalSkus() {
 document.addEventListener('DOMContentLoaded', loadHomeTotalSkus);
 
 // CLERK AUTH — internal-section gating only, NOT a page-wide gate.
-// Internal pages unlock when the signed-in account is a member of SKINSIDE
-// SEOUL's own Clerk org (per-org invites, not an email-domain check). Non-
-// members see everything except the internal-only nav section, which stays
-// hidden by default (inline style on #nav-internal-section).
+// Internal pages unlock only for a signed-in, verified @medaltus.com account
+// (changed 2026-12-11 from skinside SEOUL org membership, which clients also
+// have). Everyone else sees everything except the internal-only nav section,
+// which stays hidden by default (inline style on #nav-internal-section).
 // If Clerk fails to load, isn't signed in, or the check fails, the safe
 // fallback is simply "internal section stays hidden" — never a blank page.
-//
-// FIXED 2026-10-13 per Jaclyn (two bugs):
-//  1. Wrong org — this checked Skinuva's org (org_3HbWzHJgiP3n5zZcgWArovipI5Y),
-//     carried over from the Skinuva template. Now skinside SEOUL's own org.
-//  2. Only the first 10 memberships were checked — Clerk returns memberships
-//     10 at a time, alphabetically, and accounts in 11+ brand orgs never had
-//     the later ones checked. Same fix as Skinuva's dashboard: ask for 100 at
-//     a time and keep paging until the org is found or the list ends.
+// skinside SEOUL's org id, kept for reference only (no longer used for access):
 const SKINSIDE_ORG_ID = 'org_3IVflJ8y99PF4AEr9LddN453pQj';
 
 window.addEventListener('load', async () => {
@@ -26762,40 +26755,19 @@ window.addEventListener('load', async () => {
     }
 
 
-    // HARDENED 2026-11-19 — accounts in 10+ Clerk orgs (e.g. hello@medaltus.com).
-    // Clerk returns memberships a page at a time; skinside SEOUL's org can sit past
-    // the first page. Three tries, each fully paged, and a console line saying
-    // exactly what was checked:
-    //   1. pages of 100        2. pages of 10 (if Clerk rejects 100)
-    //   3. the membership list Clerk already loaded with the session
-    // Previously a single rejected call threw straight to "internal hidden".
-    const ssOrgMatch = m => m && m.organization && m.organization.id === SKINSIDE_ORG_ID;
-    async function ssScanMemberships(pageSize) {
-      let seen = 0;
-      for (let page = 1; page <= 50; page++) {
-        const res = await window.Clerk.user.getOrganizationMemberships({ initialPage: page, pageSize });
-        const rows = (res && res.data) || [];
-        seen += rows.length;
-        if (rows.some(ssOrgMatch)) return { found: true, seen };
-        if (rows.length < pageSize) break;
-      }
-      return { found: false, seen };
-    }
-    let hasAccess = false, how = '';
-    for (const size of [100, 10]) {
-      try {
-        const r = await ssScanMemberships(size);
-        how = `checked ${r.seen} org membership(s) in pages of ${size}`;
-        if (r.found) { hasAccess = true; break; }
-        // not found → always retry in pages of 10 too: Clerk may cap a page at 10
-        // without saying so, which would make the 100-at-a-time scan stop early.
-      } catch (e) { console.warn(`[Clerk] membership lookup (pages of ${size}) failed:`, e && e.message); }
-    }
-    if (!hasAccess) {
-      const pre = (window.Clerk.user && window.Clerk.user.organizationMemberships) || [];
-      if (pre.some(ssOrgMatch)) { hasAccess = true; how = `found in the session's own membership list (${pre.length})`; }
-    }
-    console.log(`[Clerk] ${user.primaryEmailAddress?.emailAddress || 'user'} — skinside SEOUL org ${hasAccess ? 'FOUND' : 'NOT found'} (${how || 'no membership data returned'}) → Internal pages ${hasAccess ? 'shown' : 'hidden'}`);
+    // CHANGED 2026-12-11 per Jaclyn — internal pages are for Medaltus staff only.
+    // Was: membership in skinside SEOUL's Clerk org unlocked them, but clients are
+    // invited into that same org, so a client (e.g. a gmail.com invite) saw every
+    // internal page. Now matches PB & Jay / Cosmette: the signed-in account's
+    // primary email must be a verified @medaltus.com address. Org membership
+    // alone no longer unlocks anything.
+    const STAFF_EMAIL_DOMAIN = '@medaltus.com';
+    const pe = user.primaryEmailAddress || null;
+    const staffEmail = ((pe && pe.emailAddress) || '').trim().toLowerCase();
+    const verStatus = pe && pe.verification && pe.verification.status;
+    const isVerified = !verStatus || verStatus === 'verified';
+    const hasAccess = staffEmail.endsWith(STAFF_EMAIL_DOMAIN) && isVerified;
+    console.log(`[Clerk] ${staffEmail || 'user'} — ${hasAccess ? 'Medaltus staff' : 'not a verified @medaltus.com account'} → Internal pages ${hasAccess ? 'shown' : 'hidden'}`);
 
     if (hasAccess) {
       const internalNav = document.getElementById('nav-internal-section');
