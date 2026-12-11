@@ -1670,6 +1670,16 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
 .mx-acc-images{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
 .mx-acc-images a{display:block;line-height:0;}
 .mx-acc-images img{width:150px;height:150px;object-fit:cover;border-radius:6px;border:1px solid var(--border);}
+/* Prior Monthly Reports (external Overview) — ported from the VB Cosmetics dashboard 2026-12-11 */
+.reports-archive{display:flex;flex-direction:column;gap:1px}
+.report-archive-row{display:flex;align-items:center;gap:12px;padding:11px 14px;background:#f6f7fa;border-radius:6px;text-decoration:none;transition:background .13s}
+.report-archive-row:hover{background:#eceff5}
+.report-archive-row+.report-archive-row{margin-top:6px}
+.report-archive-icon{font-size:14px;flex-shrink:0}
+.report-archive-name{flex:1;font-size:12.5px;color:var(--navy);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.report-archive-date{font-size:11px;color:var(--muted);flex-shrink:0}
+.report-archive-dl{font-size:11px;color:var(--muted);flex-shrink:0}
+.reports-archive-msg{font-size:12px;color:var(--muted);font-style:italic;padding:6px 0}
 </style>
 <link rel="icon" type="image/png" href="PBJ_favicon.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -2445,6 +2455,14 @@ details.inci-toggle[open] summary::before{content:'▾ ';}
         </div>
       </div>
 
+
+      <!-- Prior Monthly Reports — added 2026-12-11 per Jaclyn, same card as the
+           VB Cosmetics external Overview: this brand's monthly PDFs from the shared
+           Reports Archive Drive folder (via /api/list-reports), approved months only. -->
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title" style="margin-bottom:14px;">Prior Monthly Reports</div>
+        <div id="x-reports-archive" class="reports-archive"><div class="reports-archive-msg">Loading…</div></div>
+      </div>
     </div>
 
     <div class="channel-page" id="x-amazon">
@@ -10511,9 +10529,57 @@ async function initSns(opts) {
     }
   }
 
+
+  // ── Prior Monthly Reports card (external Overview) — added 2026-12-11 ────
+  // Same rule as the VB Cosmetics card: never list a month that isn't marked
+  // Approved on this brand's report tab. One addition: reports from BEFORE this
+  // brand's first row on the report tab (e.g. skinside's July, PB & Jay's
+  // June–August) predate the approval step entirely, so they're shown as-is.
+  async function loadPriorReportsExternal() {
+    const el = document.getElementById('x-reports-archive');
+    if (!el) return;
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    try {
+      const [res, csv] = await Promise.all([
+        fetch('/api/list-reports?brand=' + encodeURIComponent('pbj')),
+        fetch(gvizCsvUrl('pbj')).then(r => r.ok ? r.text() : '').catch(() => ''),
+      ]);
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status} from /api/list-reports (${body.slice(0, 80) || 'empty body'})`);
+      }
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      const rows = isCsv(csv) ? parseCsv(csv).filter(r => r.year && r.month) : [];
+      const ym = r => parseInt(r.year, 10) * 12 + parseInt(r.month, 10);
+      const approved = new Set(rows.filter(r => (r.status || '').trim().toLowerCase() === 'approved').map(ym));
+      const tracked = new Set(rows.map(ym));
+      const firstTracked = rows.length ? Math.min(...rows.map(ym)) : Infinity;
+      const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const files = (data.files || []).filter(f => {
+        const k = f.year * 12 + f.month;
+        return approved.has(k) || (k < firstTracked && !tracked.has(k));
+      });
+      if (!files.length) { el.innerHTML = '<div class="reports-archive-msg">No approved prior reports yet.</div>'; return; }
+      el.innerHTML = files.map(f => {
+        const dateLabel = f.modifiedTime ? new Date(f.modifiedTime).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+        return `<a class="report-archive-row" href="${esc(f.href)}" target="_blank" rel="noopener">
+          <span class="report-archive-icon">📄</span>
+          <span class="report-archive-name">${esc(MONTHS[f.month - 1] + ' ' + f.year)} Partnership Report</span>
+          <span class="report-archive-date">${esc(dateLabel)}</span>
+          <span class="report-archive-dl">Download ↓</span>
+        </a>`;
+      }).join('');
+    } catch (err) {
+      console.error('[PriorReports]', err.message);
+      el.innerHTML = '<div class="reports-archive-msg">Couldn\'t load prior reports.</div>';
+    }
+  }
+
   window.initSalesExternalPage = function () {
     if (window.__salesExternalPromise) return window.__salesExternalPromise;
     window.__salesExternalPromise = (async function () {
+      loadPriorReportsExternal(); // Prior Monthly Reports card (2026-12-11) — independent of the month below
       const key = await window.resolveApprovedMonth();
       if (!key) {
         window.__approvedReportMonth = null;
