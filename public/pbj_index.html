@@ -19387,19 +19387,27 @@ async function loadOosLog() {
     if (!rows.length) { body.innerHTML = '<div class="ppc-card" style="color:var(--muted);">No data</div>'; return; }
 
     const nameBySku = {};
+    // FIXED 2026-12-11: the Master SKU List's name column is "Product Short
+    // Name" (parseCsvToRows lowercases headers), not "name" — so every row
+    // fell back to showing the bare SKU.
     parseCsvToRows(namesCsv).forEach(r => {
       const sku = (r.sku || '').trim().toUpperCase();
-      if (sku && r.name) nameBySku[sku] = r.name;
+      const nm = (r['product short name'] || r.name || '').trim();
+      if (sku && nm) nameBySku[sku] = nm;
     });
 
     // Defensive brand filter — case-insensitive, since the migration doc
     // flags brand-column casing as unconfirmed per brand.
     const brandRows = rows.filter(r => (r.brand || '').trim().toLowerCase() === 'pbj');
 
-    const todayStr = fmtDateStr(new Date());
+    // FIXED 2026-12-11 per Jaclyn ("OOS log is broken"): fmtDateStr() only
+    // exists inside another module's private scope, so calling it here threw
+    // and the whole log showed "Error loading". Local date formatter instead.
+    const _d = new Date();
+    const todayStr = _d.getFullYear() + '-' + String(_d.getMonth() + 1).padStart(2, '0') + '-' + String(_d.getDate()).padStart(2, '0');
     const isOngoing = r => {
       const status = (r.status || '').trim().toLowerCase();
-      if (status.includes('ongoing')) return true;
+      if (status.includes('ongoing') || status === 'open') return true; // FIXED 2026-12-11: the cron writes "open" (not "ongoing") for a still-running incident
       if (!status && !(r.end_date || '').trim()) return true; // fallback per migration doc
       return false;
     };
@@ -19421,13 +19429,13 @@ async function loadOosLog() {
       const sorted = [...data.rows].sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''));
       const periods = sorted.map(r => {
         const ongoing = isOngoing(r);
-        const end = ongoing ? (r.last_updated || todayStr).slice(0, 10) : r.end_date;
+        const end = ongoing ? todayStr : (r.end_date || r.start_date); // ongoing = counted through today
         return {
           start: r.start_date,
           end: r.end_date,
           ongoing,
           type: oosFormatType(r.type),
-          days: dayCount(r.start_date, end),
+          days: Math.max(1, dayCount(r.start_date, end) || 1),
         };
       });
       if (!periods.length) return;
